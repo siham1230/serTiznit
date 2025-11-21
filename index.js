@@ -34,18 +34,31 @@ const main = async () => {
     const db = await connectDb()
 
     app.post('/artisans', async (req, res) => {
-        const body = req?.body
+        const body = req.body;
 
         try {
             if (!body?.name || !body?.profession || !body?.phone || !body?.email || !body?.city) {
-
-                return res.status(403).json({ error: 'missing a field all fields are requiered!' })
+                return res.status(403).json({ error: 'messing a filed, all fileds are required!' });
             }
+            const query = `
+        INSERT INTO artisans (name, profession, phone, email, city)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING *
+`;
+            const values = [
+                body.name,
+                body.profession,
+                body.phone,
+                body.email,
+                body.city
+            ];
 
-            const query = `INSERT INTO artisans (name, profession, phone, email, city) VALUES ('${body.name}', '${body.profession}','${body.phone}', '${body?.email}', '${body?.city}')  RETURNING *`
-            // console.log(query);
             const data = await db.query(query, values);
-            return res.status(201).json({ artisan: data.rows[0] })
+
+            return res.status(201).json({ artisan: data.rows[0] });
+
+
+
         } catch (error) {
             console.log(error)
             res.status(500).json({ error: 'Server error' });
@@ -53,7 +66,9 @@ const main = async () => {
         }
     });
 
-    app.get('artisans', async (req, res) => {
+
+
+    app.get('/artisans', async (req, res) => {
         try {
             const result = await db.query('SELECT * FROM artisans');
             res.json(result.rows);
@@ -69,7 +84,7 @@ const main = async () => {
             const result = await db.query('SELECT * FROM artisans WHERE id = $1', [id]);
 
             if (result.rows.length === 0) {
-                return res.status(404).json({ error: 'Artisan not found' });
+                return res.status(400).json(result.rows[0]);
             }
             res.json(result.rows[0]);
         } catch (error) {
@@ -83,10 +98,14 @@ const main = async () => {
             const { id } = req.params;
             const { name, profession, phone, email, city } = req.body;
 
-            const result = await db.query(
-                `UPDATE artisans SET name=$1, profession=$2, phone=$3, email=$4, city=$5, WHERE id=$6 RETURNING *`
-                [name, profession, phone, email, city, id]
-            );
+            const query = `
+                UPDATE artisans 
+                SET name=$1, profession=$2, phone=$3, email=$4, city=$5 
+                 WHERE id=$6
+                  RETURNING *
+                  `;
+            const values = [name, profession, phone, email, city, id];
+            const result = await db.query(query, values);
 
             if (result.rows.length === 0) {
                 return res.status(404).json({ error: 'Artisan not found' });
